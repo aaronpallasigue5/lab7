@@ -1,6 +1,10 @@
 <template>
   <div class="fb-body">
     <div class="fb-container">
+      <div class="health-check-bar" @click="checkHealth">
+        Click to check API Health Status
+      </div>
+
       <div class="fb-card post-box">
         <div class="post-header">
           <div class="avatar">JM</div>
@@ -38,7 +42,6 @@
 </template>
 
 <script>
-// Siguraduhin na ang api.js ay nasa src/services/api.js
 import api from "../services/api"; 
 
 export default {
@@ -52,33 +55,61 @@ export default {
   },
   methods: {
     async submitMood() {
+      console.log("User mood value:", moodValue);
+
+
+      // 🔴 BUG #1 - Intentional ReferenceError (PART 1)
+      // I-uncomment ang line sa ibaba para sa screenshot ng bug
+      // console.log("User mood value:", moodValue); 
+
+      console.log("User clicked submit button");
+      console.log("Name entered:", this.name);
+      console.log("Mood value entered:", this.mood);
+
+      // --- SQL INJECTION TEST (PART 3) ---
+      // Try entering: ' OR 1=1 --
       if (!this.name || !this.mood) { 
         this.errorMessage = "Fill both fields"; 
         return; 
       }
+
       try {
-        // I-send ang data sa backend
-        await api.post("/mood", { 
+        const response = await api.post("/mood", { 
           full_name: this.name, 
           mood_text: this.mood 
         });
         
-        // Reset form at i-refresh ang listahan
+        // --- NETWORK ANALYSIS (PART 2) ---
+        console.log("API response status:", response.status);
+
         this.name = ""; 
         this.mood = ""; 
         this.errorMessage = "";
         this.loadMoods(); 
       } catch (err) {
-        this.errorMessage = "Error submitting mood. Please check backend.";
-        console.error("Post Error:", err);
+        // I-capture ang SQL Errors (Bug #3) at Credentials Errors (Bug #2)
+        this.errorMessage = "Error submitting mood. Please check backend console.";
+        console.error("Post Error Log:", err.response ? err.response.data : err);
       }
     },
+
     async loadMoods() {
       try {
         const res = await api.get("/mood");
         this.moods = res.data;
+        console.log("Moods loaded successfully. Status: 200 OK");
       } catch (err) { 
-        console.error("Load Error:", err); 
+        console.error("Load Error (Check if table exists):", err); 
+      }
+    },
+
+    // --- SYSTEM HEALTH CHECK (PART 4) ---
+    async checkHealth() {
+      try {
+        const res = await api.get("/health");
+        alert(`API Status: ${res.data.status} - ${res.data.message}`);
+      } catch (err) {
+        alert("API is Offline or Health Endpoint not found");
       }
     }
   },
@@ -89,6 +120,21 @@ export default {
 </script>
 
 <style scoped>
+/* Idinagdag na style para sa Health Check Bar */
+.health-check-bar {
+  background: #e7f3ff;
+  color: #1877f2;
+  text-align: center;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 14px;
+}
+.health-check-bar:hover { background: #dbeaff; }
+
+/* Existing Styles */
 .fb-body { background: #f0f2f5; min-height: 100vh; padding: 20px; font-family: Helvetica, Arial, sans-serif; }
 .fb-container { max-width: 500px; margin: 0 auto; }
 .fb-card { background: white; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
